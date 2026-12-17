@@ -1,6 +1,6 @@
 # Install MyQ Printer Setup from Keith Mettoh's APT repository
 
-The repository URL will be:
+Repository URL (after GitHub Pages is enabled and the first signed deployment succeeds):
 
 `https://keithmetto.github.io/myq-printer-setup-apt/`
 
@@ -8,21 +8,21 @@ The repository URL will be:
 - **Name:** Keith Mettoh
 - **Contact:** keithkipkorir26@gmail.com
 
+## Current status
+
+This repository is not yet ready for client installation. The package must first be committed under `packages/`, the repository signing secret configured, and the GitHub Pages workflow must complete successfully.
+
 ## Repository signing
 
-This APT repository is designed to publish signed Release metadata. The repository signing private key must be stored in the GitHub Actions secret `APT_GPG_PRIVATE_KEY` (and, if protected, `APT_GPG_PASSPHRASE`). Never commit the private key.
+Generate a dedicated signing key locally with GnuPG using `scripts/generate-signing-key.sh`. Add the exported ASCII-armored private key as the GitHub Actions repository secret `APT_GPG_PRIVATE_KEY`. If you protect the key with a passphrase, also add `APT_GPG_PASSPHRASE`.
 
-Generate a dedicated signing key locally with GnuPG, then add the exported ASCII-armored private key as the repository Actions secret. Publish the matching public key at the repository's `KEY.gpg` URL. Clients should verify its fingerprint through a trusted independent channel before installing it.
+Never commit the private key. Independently verify the public-key fingerprint before trusting it on client machines.
 
-## Package upload
+## Package publication
 
-Upload the reviewed `.deb` installer to `packages/` in this repository. A push to `main` will build the Packages index, sign the Release metadata, and deploy the APT repository to GitHub Pages.
+Place the reviewed Debian installer in `packages/myq-printer-setup_1.0_amd64.deb`. A push to `main` will generate the Packages index, sign the Release metadata, and deploy the APT repository to GitHub Pages.
 
-## Client setup
-
-After the first successful deployment, users can install the public key and repository using the published `KEY.gpg` file and the stable distribution. Verify the key fingerprint before trusting it.
-
-Example commands (replace the fingerprint placeholder with the verified fingerprint):
+## Client setup (only after successful deployment)
 
 ```bash
 curl -fsSLo /tmp/keith-metto-archive-keyring.gpg https://keithmetto.github.io/myq-printer-setup-apt/KEY.gpg
@@ -33,4 +33,4 @@ sudo apt update
 sudo apt install myq-printer-setup
 ```
 
-**Status:** Not ready for client installation until a package is uploaded, the signing secret is configured, and the GitHub Actions deployment succeeds.
+Do not run these commands until the Pages deployment is live and the key fingerprint has been verified.
