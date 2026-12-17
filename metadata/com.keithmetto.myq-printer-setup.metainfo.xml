@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.keithmetto.myq-printer-setup</id>
+  <name>MyQ Printer Setup</name>
+  <summary>One-click MyQ and Kyocera printer setup</summary>
+  <developer id="com.keithmetto">
+    <name>Keith Mettoh</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <description>
+    <p>Installs the Kyocera driver, adds the MyQ print queue, and configures printing through MyQ authentication.</p>
+  </description>
+  <url type="homepage">https://github.com/keithmetto/myq-printer-setup-apt</url>
+  <url type="bugtracker">https://github.com/keithmetto/myq-printer-setup-apt/issues</url>
+  <update_contact>keithkipkorir26@gmail.com</update_contact>
+</component>
