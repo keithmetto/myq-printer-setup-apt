@@ -1,0 +1,95 @@
+name: Build and publish signed APT repository
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/*.deb"
+      - ".github/workflows/publish-apt.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install repository tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev apt-utils gnupg
+
+      - name: Require package and signing key
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+        run: |
+          shopt -s nullglob
+          packages=(packages/*.deb)
+          if [ ${#packages[@]} -eq 0 ]; then
+            echo "No .deb package found in packages/. Upload the installer there first."
+            exit 1
+          fi
+          if [ -z "$APT_GPG_PRIVATE_KEY" ]; then
+            echo "Repository secret APT_GPG_PRIVATE_KEY is not configured."
+            exit 1
+          fi
+
+      - name: Build and sign APT repository
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+          APT_GPG_PASSPHRASE: ${{ secrets.APT_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          mkdir -p public/pool/main public/dists/stable/main/binary-amd64
+          cp packages/*.deb public/pool/main/
+          printf '%s' "$APT_GPG_PRIVATE_KEY" | gpg --batch --import
+          KEY_FPR="$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="fpr"{print $10; exit}')"
+          test -n "$KEY_FPR"
+          dpkg-scanpackages --arch amd64 public/pool/main /dev/null > public/dists/stable/main/binary-amd64/Packages
+          gzip -9fk public/dists/stable/main/binary-amd64/Packages
+          cat > public/apt-ftparchive.conf <<'EOF'
+          APT::FTPArchive::Release {
+            Origin "Keith Mettoh";
+            Label "Keith Mettoh - MyQ Printer Setup";
+            Suite "stable";
+            Codename "stable";
+            Architectures "amd64";
+            Components "main";
+            Description "MyQ Printer Setup APT repository";
+          };
+          EOF
+          apt-ftparchive -c public/apt-ftparchive.conf release public/dists/stable > public/dists/stable/Release
+          if [ -n "$APT_GPG_PASSPHRASE" ]; then
+            printf '%s' "$APT_GPG_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --local-user "$KEY_FPR" --clearsign --output public/dists/stable/InRelease public/dists/stable/Release
+            printf '%s' "$APT_GPG_PASSPHRASE" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --local-user "$KEY_FPR" --detach-sign --armor --output public/dists/stable/Release.gpg public/dists/stable/Release
+          else
+            gpg --batch --yes --local-user "$KEY_FPR" --clearsign --output public/dists/stable/InRelease public/dists/stable/Release
+            gpg --batch --yes --local-user "$KEY_FPR" --detach-sign --armor --output public/dists/stable/Release.gpg public/dists/stable/Release
+          fi
+          gpg --batch --armor --export "$KEY_FPR" > public/KEY.gpg
+          cp README.md public/README.md
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
