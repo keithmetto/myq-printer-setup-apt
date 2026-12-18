@@ -58,7 +58,8 @@ jobs:
           printf '%s' "$APT_GPG_PRIVATE_KEY" | gpg --batch --import
           KEY_FPR="$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="fpr"{print $10; exit}')"
           test -n "$KEY_FPR"
-          dpkg-scanpackages --arch amd64 public/pool/main /dev/null > public/dists/stable/main/binary-amd64/Packages
+          ls -lh public/pool/main/
+dpkg-scanpackages --debug --arch amd64 public/pool/main /dev/null > public/dists/stable/main/binary-amd64/Packages
           gzip -9fk public/dists/stable/main/binary-amd64/Packages
           cat > public/apt-ftparchive.conf <<'EOF'
           APT::FTPArchive::Release {
