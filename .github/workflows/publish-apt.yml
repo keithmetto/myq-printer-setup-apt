@@ -70,8 +70,14 @@ jobs:
           echo "Checking uploaded package:"
           ls -lh public/pool/main/
 
+          echo "Inspecting Debian package:"
+          dpkg-deb --info public/pool/main/*.deb
+
+          echo "Checking package metadata:"
+          dpkg-deb --field public/pool/main/*.deb Package Version Architecture Maintainer
+
           echo "Scanning Debian packages:"
-          dpkg-scanpackages --arch amd64 public/pool/main /dev/null > public/dists/stable/main/binary-amd64/Packages
+          dpkg-scanpackages public/pool/main /dev/null > public/dists/stable/main/binary-amd64/Packages
 
           echo "Checking generated package index:"
           cat public/dists/stable/main/binary-amd64/Packages
