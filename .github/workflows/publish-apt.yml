@@ -71,7 +71,7 @@ jobs:
           ls -lh public/pool/main/
 
           echo "Scanning Debian packages:"
-          dpkg-scanpackages --debug --arch amd64 public/pool/main /dev/null > public/dists/stable/main/binary-amd64/Packages
+          dpkg-scanpackages --arch amd64 public/pool/main /dev/null > public/dists/stable/main/binary-amd64/Packages
 
           echo "Checking generated package index:"
           cat public/dists/stable/main/binary-amd64/Packages
